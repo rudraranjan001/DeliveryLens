@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeliveryLens · Order pipeline</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#FAFAF9;--teal:#14B8A6;--line:#DDE5E2;--muted:#53615E;--ink:#1F2937;--deep-teal:#096D65}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1140px,90%);margin:auto}
+header,.hero{background:var(--paper);color:var(--ink)}
+header{border-bottom:1px solid var(--line)}
+.row,header .wrap,nav,.actions,.brand,.meta,.label,.pill{display:flex;align-items:center;gap:10px}
+.row,header .wrap{justify-content:space-between}
+header .wrap{height:68px}
+.brand{font-weight:650;font-size:21px;letter-spacing:-.8px}
+.brand span{font-weight:400;font-size:14px;color:var(--muted);letter-spacing:0;border-left:1px solid var(--line);padding-left:20px;margin-left:10px}
+.meta{font-size:13px;color:var(--muted)}
+.meta:before,.pill:before{content:"";display:inline-block;width:7px;height:7px;background:var(--teal);border-radius:50%}
+.hero .wrap{position:relative;padding:43px 0 86px}
+.art{position:absolute;right:-3%;height:100%;top:0;width:51%;pointer-events:none}
+h1{font-size:clamp(32px,4vw,46px);letter-spacing:-1.9px;line-height:1.12;margin:13px 0}
+p{margin:0;color:var(--muted)}
+.hero p{color:var(--muted);font-size:15px}
+a{color:inherit;text-underline-offset:4px;text-decoration-color:#B8CCC8}
+a:hover{color:var(--deep-teal)}
+.eyebrow{font:600 11px Consolas,monospace;letter-spacing:1.7px;color:var(--deep-teal);text-transform:uppercase}
+.actions{margin-top:26px}
+button,input{font:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--line);background:white;padding:10px 16px;font-weight:600;border-radius:7px;color:inherit;cursor:pointer}
+button:hover{background:#E5F8F5}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.actions button{background:#ffffff;border-color:#B8CCC8}
+.actions button:hover{background:#E5F8F5}
+button.primary{background:var(--teal);color:var(--ink);border-color:transparent}
+.actions .primary{background:var(--teal);color:var(--ink)}
+button.primary:hover,.actions .primary:hover{background:#43CFBD}
+main{position:relative;top:-44px}
+.panel,dialog{background:white;border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 6px #1F293708}
+.summary{padding:19px 26px 25px}
+.summary .row{border-bottom:1px solid var(--line);padding-bottom:15px;flex-wrap:wrap}
+h2{margin:0;font-size:16px;letter-spacing:-.3px}
+#snapshot,footer{color:var(--muted);font-size:13px}
+#flow{display:grid;grid-template-columns:repeat(4,1fr);margin-top:23px}
+.metric{padding-left:12%;border-left:1px solid var(--line)}
+.metric:first-child{padding:0;border:0}
+.label{font-size:13px;color:var(--muted);font-weight:500;gap:8px}
+.label svg{color:var(--deep-teal)}
+.metric b{display:block;font-size:32px;font-weight:600;letter-spacing:-1.3px;line-height:1.2;margin-top:8px}
+.metric:last-child svg,.metric:last-child b{color:var(--deep-teal)}
+.metric button{padding:0;background:none;border:none;text-align:left;display:block}
+.metric button:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.logs{margin-top:23px;overflow:hidden}
+nav{padding:0 24px;gap:30px}
+nav button{color:var(--muted);padding:18px 0;border:0;border-radius:0;white-space:nowrap}
+nav button:hover{background:white;color:var(--deep-teal)}
+nav .active{color:var(--deep-teal);box-shadow:inset 0 -3px var(--teal)}
+.scroll{overflow:auto;max-height:550px}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}
+td,th{border-top:1px solid var(--line);padding:15px 23px;white-space:nowrap}
+th{font-weight:550;color:var(--muted);background:var(--paper);padding-block:11px;position:sticky;top:0}
+td:first-child,code{font:13px Consolas,monospace;color:var(--deep-teal)}
+td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:140px}
+tbody tr:hover{background:#F0FBF9}
+.pill{width:fit-content;gap:6px;color:var(--deep-teal);background:#E5F8F5;padding:3px 9px;font-size:12px;border-radius:6px;font-weight:600}
+.pill:before{background:var(--teal)}
+.bad{color:#a53225;background:#ffefee}.bad:before{background:currentColor}
+footer{padding-top:18px}
+#msg:not(:empty){margin:14px 0 0;padding:12px 16px;background:#E5F8F5;color:var(--deep-teal);border-radius:8px}
+dialog{width:min(460px,94vw);padding:25px;color:inherit}
+dialog::backdrop{background:#1F293799}
+dialog h2{font-size:21px;margin-bottom:8px}
+label{display:block;margin:20px 0;font-weight:600}
+input{display:block;margin-top:6px;width:100%;padding:9px;border:1px solid var(--line);border-radius:6px}
+summary{cursor:pointer;color:var(--deep-teal)}
+pre{white-space:pre-wrap;width:min(360px,65vw);font-size:12px}
+@media(max-width:900px){.art{width:40%}td,th{padding:13px}.metric{padding-left:8%}}
+@media(max-width:730px){.brand span,.art{display:none}.hero .wrap{padding:32px 0 70px}.hero p{font-size:13px}main{top:-32px}#flow{grid-template-columns:1fr 1fr;row-gap:22px}.metric:nth-child(odd){border:none;padding:0}.metric b{font-size:26px}.summary{padding:18px}nav{gap:18px;padding:0 15px;overflow:auto}nav button{font-size:13px}nav svg{display:none}.label{font-size:12px}.actions button{padding:10px 12px}.meta{font-size:11px}.wrap{width:92%}footer{flex-wrap:wrap}}
+#schedule{font:inherit;color:var(--ink);border:1px solid #B8CCC8;background:white;border-radius:7px;padding:9px}
+.actions{flex-wrap:wrap}
+.schedule-label{margin:0;display:flex;align-items:center;gap:8px;font-size:13px}
+.runlog{padding:0 22px 18px;white-space:normal}
+.runlog pre{width:auto;max-width:75vw;background:var(--paper);border-left:3px solid var(--teal);padding:12px}
+td,th{padding-inline:15px}
+@media(max-width:1000px){.art{width:32%}.schedule-label{flex-basis:100%}}
+</style>
+<header><div class="wrap"><div class="brand"><svg width="31" height="34" viewBox="0 0 32 34" aria-hidden="true"><path fill="#14B8A6" d="M1 9 16 1l15 8-15 8z"/><path fill="#0F766E" d="m1 14 15 8 15-8v5l-15 8-15-8z"/><path fill="#1F2937" d="m1 23 15 8 15-8v3l-15 8-15-8z"/></svg>DeliveryLens<span>Pipeline console</span></div><div class="meta" id="connection">Local SQLite</div></div></header>
+<div class="hero"><div class="wrap">
+<svg class="art" aria-hidden="true" viewBox="0 0 550 300">
+<defs>
+<pattern id="mesh" width="72" height="36" patternUnits="userSpaceOnUse"><path d="M0 0 72 36M0 36 72 0" stroke="#77ABA3" opacity=".24" fill="none"/></pattern>
+<radialGradient id="fade"><stop offset=".25" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>
+<mask id="veil"><ellipse cx="275" cy="150" rx="279" ry="152" fill="url(#fade)"/></mask>
+<linearGradient id="surface" x2=".8" y2="1"><stop stop-color="#BAF6EB"/><stop offset="1" stop-color="#14B8A6"/></linearGradient>
+<g id="slab" stroke-linejoin="round">
+<path d="M-100 0 0 50 100 0v12L0 62-100 12Z" fill="#0F766E" stroke="#BAF6EB"/>
+<path d="M0 50 100 0v12L0 62Z" fill="#1F2937" stroke="#0F766E"/>
+<path d="M-100 0 0-50 100 0 0 50Z" fill="url(#surface)" stroke="#FAFAF9" stroke-width="1.5"/>
+<path d="m-82 0 82-41 82 41-82 41Z M-55-13 27 28M-27-27 55 14M-55 14 27-27M-27 28 55-13" fill="none" stroke="#FAFAF9" opacity=".6"/>
+<path d="m-90 11 16 8m5 2 6 3" stroke="#FAFAF9" stroke-width="2"/>
+</g></defs>
+<rect width="550" height="300" fill="url(#mesh)" mask="url(#veil)"/>
+<g fill="none" stroke="#14B8A6" stroke-width="1.5"><path d="m57 153 67-34 140 70 164-82 55 28M113 214l115-58m104-31 96 48 77-39M166 68l70 35m120 71 87 44"/><path stroke="#77ABA3" stroke-dasharray="4 6" d="m32 119 154 77 100-50 133 66 87-44"/></g>
+<g fill="#14B8A6" stroke="#BAF6EB"><circle cx="57" cy="153" r="4"/><circle cx="113" cy="214" r="4"/><circle cx="483" cy="135" r="4"/><circle cx="443" cy="218" r="4"/><circle cx="166" cy="68" r="4"/></g>
+<g transform="translate(280 174)"><use href="#slab"/><use href="#slab" y="-36"/><use href="#slab" y="-72"/></g>
+<path d="m249 102 31-16 31 16-31 16Z" fill="#FAFAF9"/><path d="m269 102 11-6 11 6-11 6Z" fill="#096D65"/>
+</svg>
+<div class="eyebrow">Batch pipeline</div><h1 id="title">Order ingestion</h1>
+<p id="description">Brazilian e-commerce orders and shipments</p>
+<div class="actions"><button class="primary" id="demo"><svg width="15" height="15" viewBox="0 0 16 16"><path d="M3 1 15 8 3 15Z" fill="currentColor"/></svg>Run Olist</button><button id="upload"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M10 13V2m-5 5 5-5 5 5M3 12v5h14v-5"/></svg>Upload files</button><label class="schedule-label">Auto-run <select id="schedule" aria-label="Olist auto-run interval"><option value="0">Off</option><option value="15">Every 15 min</option><option value="60">Hourly</option><option value="360">Every 6 hours</option><option value="1440">Daily</option></select></label></div><p id="due" style="font-size:12px;margin-top:10px"></p>
+</div></div>
+<main class="wrap"><section class="panel summary"><div class="row"><h2>Latest successful run</h2><div id="snapshot"></div></div><div id="flow"></div></section>
+<div id="msg" role="status"></div>
+<section class="panel logs"><nav><button class="active">Run history</button><button>Quality issues</button><button>Warehouse</button></nav><div class="scroll" id="grid"></div></section>
+<footer class="row"><span>Run times in UTC · Showing up to 50 runs</span><span>Failed loads preserve the previous snapshot.</span></footer></main>
+<dialog><form><h2>Load custom test data</h2><p>For the separate synthetic test pipeline only. Use the demo files as templates. Keep the combined upload below 10 MB.</p>
+<label>Orders · CSV<input required type="file" accept=".csv" id="orders"></label>
+<label>Shipment events · JSON Lines<input required type="file" accept=".jsonl,.ndjson" id="events"></label>
+<label>Snapshot date<input required type="date" value="2026-07-01" id="date"></label>
+<div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Run pipeline</button></div></form></dialog>
+<script>
+const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('nav button')];
+let data,tab=0;
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const num=n=>n.toLocaleString('en-US');
+function draw(){
+ const c=data.current,real=c?.source==='Olist';
+ $('#connection').textContent=data.engine+' · Olist';
+ $('#schedule').value=data.schedule.minutes;
+ $('#due').textContent=data.schedule.minutes?'Next Olist check '+new Date(data.schedule.due*1000).toLocaleString()+' · Keep the server running':'';
+ $('#title').textContent=real?'Olist order ingestion':'Order ingestion';
+ $('#description').innerHTML=real?'Brazilian e-commerce &nbsp;·&nbsp; 2016–2018 &nbsp;·&nbsp; <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce" target="_blank" rel="noopener">View dataset ↗</a>':'Custom orders and shipment events · CSV and JSON Lines';
+ $('#snapshot').textContent=c?'#'+c.id+'  /  '+c.source+' / '+c.engine+'  ·  '+c.started+' UTC':'No snapshot';
+ const metrics=[['Orders',c?.orders,'M3 7 12 2l9 5v10l-9 5-9-5Z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5'],['Shipment events',c?.events,'M2 12h5l3-8 4 16 3-8h5'],['Warehouse tables',data.tables.length,'M3 4h18v16H3ZM3 10h18M10 10v10M3 15h18'],['Quality issues',c?.rejects,'M12 3 2 21h20ZM12 10v4m0 3v.5']];
+ $('#flow').innerHTML=metrics.map(([label,value,path],i)=>'<div class="metric">'+(i>1?'<button data-tab="'+(i===2?2:1)+'">':'')+'<span class="label"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>'+label+(i>1?' ↗':'')+'</span><b>'+(c?num(value):'—')+'</b>'+(i>1?'</button>':'')+'</div>').join('');
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tabs[b.dataset.tab].click();$('.logs').scrollIntoView({block:'nearest'})});
+ tabs.forEach((b,i)=>b.classList.toggle('active',i===tab));
+ $('.scroll').scrollTop=0;let heads,rows;
+ if(tab===0){
+ heads=['Run','Started (UTC)','Source','Duration','Changed rows','Issues','Status','Details'];
+ rows=data.jobs.map(j=>['#'+j.id,esc(j.started),esc(j.source)+' · '+esc(j.engine),
+ j.duration_ms==null?'—':(j.duration_ms/1000).toFixed(3)+'s',
+ j.changes_count==null?'—':num(j.changes_count),num(j.rejects),
+ j.error?'<span class="pill bad">Failed</span>':'<span class="pill">Completed</span>',
+ '<button class="inspect" data-run="'+j.id+'">View log</button>']);
+ }else if(tab===1){
+ heads=['Source','Line','Reason','Raw record · first 200 rejects'];
+ rows=data.rejects.map(r=>{
+ let raw=r.raw_record;
+ try{raw=JSON.stringify(JSON.parse(raw),null,2)}catch{}
+ return [esc(r.source),r.line_no,esc(r.reason),'<details><summary>View record</summary><pre>'+esc(raw)+'</pre></details>'];
+ });
+ }else{
+ heads=['Table','Rows','Columns'];
+ rows=data.tables.map(t=>[esc(t.name),num(t.count),'<code>'+esc(t.columns.join(', '))+'</code>']);
+ }
+ $('#grid').innerHTML='<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length?'':'<p class="head">No records in this view.</p>');
+}
+$('#grid').addEventListener('click',event=>{
+ const target=event.target.closest('[data-run]');
+ if(!target)return;
+ const tr=target.closest('tr');
+ if(tr.nextElementSibling?.classList.contains('info')){
+   tr.nextElementSibling.remove();target.textContent='View log';return;
+ }
+ const j=data.jobs.find(job=>job.id===Number(target.dataset.run));
+ const text=j.triggered+' · '+num(j.orders)+' orders · '+num(j.events)+' events\n'+(j.logs||j.error||'No stage logs for legacy runs.');
+ tr.insertAdjacentHTML('afterend','<tr class="info"><td colspan="8" class="runlog"><pre>'+esc(text)+'</pre></td></tr>');
+ target.textContent='Hide log';
+});
+async function request(body,route='/run'){
+ const msg=$('#msg');msg.textContent=body?route==='/schedule'?'Saving schedule…':'Running pipeline…':'Loading…';
+ $('#schedule').disabled=$('#demo').disabled=$('#upload').disabled=true;
+ try{
+ const res=await fetch(body?route:'/state',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+ const result=await res.json();
+ if(!res.ok)throw Error(result.error);
+ data=result;tab=0;draw();
+ msg.textContent=result.error?result.error:result.busy?'Scheduled load running…':route==='/schedule'?'Schedule saved.':body?'Snapshot loaded. '+num(data.current.rejects)+' issues flagged.':'';
+ }catch(e){msg.textContent=e.message}finally{$('#schedule').disabled=$('#demo').disabled=$('#upload').disabled=false}
+}
+tabs.forEach((b,i)=>b.onclick=()=>{tab=i;if(data)draw()});
+$('#schedule').onchange=e=>request({minutes:Number(e.target.value)},'/schedule');
+setInterval(()=>{
+ if((data?.busy || (data?.schedule.minutes && Date.now()>=data.schedule.due*1000)) && !$('#demo').disabled && !$('dialog').open && tab===0 && !$('.info'))request();
+},15000);
+$('#demo').onclick=()=>request({source:'olist'});
+$('#upload').onclick=()=>$('dialog').showModal();
+$('#cancel').onclick=()=>$('dialog').close();
+$('form').onsubmit=async e=>{
+ e.preventDefault();
+ const a=$('#orders').files[0],b=$('#events').files[0];
+ if(a.size+b.size>10000000)return alert('Choose files under 10 MB combined.');
+ const body={source:'upload',date:$('#date').value,'orders.csv':await a.text(),'events.jsonl':await b.text()};
+ $('dialog').close();request(body);
+};
+request();
+</script></html>
